@@ -4,7 +4,11 @@ REST API and real-time backend for **Bid&Go**, a freight transport bidding platf
 
 Built with ASP.NET Core 8 and MySQL. Originally a team university project (see [Credits](#credits)).
 
-**Live demo:** _(add your Render URL — the root path serves the Swagger UI)_
+[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Live Demo](https://img.shields.io/badge/demo-live-success)](https://bid-go-backend.onrender.com/)
+
+**Live demo:** [bid-go-backend.onrender.com](https://bid-go-backend.onrender.com/) — the root path serves the Swagger UI.
 
 ---
 
@@ -20,6 +24,7 @@ Built with ASP.NET Core 8 and MySQL. Originally a team university project (see [
 - [API overview](#api-overview)
 - [Real-time notifications](#real-time-notifications)
 - [Tests](#tests)
+- [CI/CD](#cicd)
 - [Deployment](#deployment)
 - [Security notes](#security-notes)
 - [Credits](#credits)
@@ -201,6 +206,20 @@ dotnet test
 
 `Bid-Go.Tests/` contains xUnit tests for every controller and service, using Moq to stub the repository interfaces. Coverage is collected with Coverlet.
 
+## CI/CD
+
+GitHub Actions workflows in `.github/workflows/`:
+
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| **.NET** | Push and PR on all branches | Restores, builds in Release, runs unit tests with coverage, publishes a test summary to the job summary and uploads HTML coverage as an artifact. |
+| **Integration Tests** | PR only | Same pipeline against the integration test namespace, kept separate so PRs get the slower suite without blocking every push. |
+| **Reset demo data** | Daily at 04:00 UTC, or manually | Calls a token-protected reset endpoint to wipe the public demo back to a clean state, since anyone can create and delete data on it. |
+
+Unit and integration tests are split by namespace filter (`Bid_Go.Tests.Unit` and `Bid_Go.Tests.Integration`) so the fast suite runs on every push and the slower one only on pull requests.
+
+An Azure Web App deployment workflow also exists but is currently disabled; the live demo deploys from Docker on Render instead.
+
 ## Deployment
 
 The app is a standard container: give it a MySQL connection string and a `PORT`, and it runs anywhere that can run a Docker image.
@@ -211,7 +230,7 @@ The live demo runs on:
 - **Database** — [Aiven](https://aiven.io) free MySQL. Requires TLS, so the connection string ends with `;SslMode=Required`.
 - **Uploads** — Cloudflare R2.
 
-Both free tiers idle out: the Render service spins down after 15 minutes without traffic and takes about a minute to wake, so the first request after a quiet period is slow. That is a cost of the free tier, not a bug.
+Render's free tier spins the service down after 15 minutes without traffic, and waking it takes about a minute. A scheduled ping keeps the demo warm, so the API should respond immediately.
 
 Stripe runs in **test mode** on the demo. Use card `4242 4242 4242 4242` with any future expiry and any CVC — no real payment is taken.
 
