@@ -67,7 +67,7 @@ namespace Bid_Go_Backend.Services.Review
 
                 review = new ReviewCompany
                 {
-                    TimeStamp = reviewDto.TimeStamp,
+                    TimeStamp = DateTime.UtcNow,
                     Classification = Math.Round(avg, 2),
                     DriverId = reviewDto.DriverId,
                     CompanyId = reviewDto.CompanyId,
@@ -83,7 +83,7 @@ namespace Bid_Go_Backend.Services.Review
 
                 review = new ReviewDriver
                 {
-                    TimeStamp = reviewDto.TimeStamp,
+                    TimeStamp = DateTime.UtcNow,
                     Classification = Math.Round(avg, 2),
                     DriverId = reviewDto.DriverId,
                     CompanyId = reviewDto.CompanyId,

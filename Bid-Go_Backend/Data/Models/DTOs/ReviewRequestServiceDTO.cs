@@ -8,7 +8,7 @@ namespace Bid_Go_Backend.Data.Models.DTOs
 {
     public class ReviewRequestServiceDTO
     {
-        public DateTime TimeStamp { get; set; } = DateTime.Now;
+        public DateTime TimeStamp { get; set; } = DateTime.UtcNow;
         public int DriverId { get; set; }
         public int CompanyId { get; set; }
         public int TransportRequestId { get; set; }

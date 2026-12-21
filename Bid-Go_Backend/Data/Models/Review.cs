@@ -13,7 +13,7 @@ namespace Bid_Go_Backend.Data.Models
         [Key]
         public int ReviewId { get; set; }
         [Required]
-        public DateTime TimeStamp { get; set; } = DateTime.Now;
+        public DateTime TimeStamp { get; set; } = DateTime.UtcNow;
 
         [Required]
         [Column(TypeName = "decimal(3,2)")]
