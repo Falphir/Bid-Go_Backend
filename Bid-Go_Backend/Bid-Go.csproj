@@ -12,6 +12,7 @@
     <DocumentationFile>bin\$(Configuration)\net8.0\$(AssemblyName).xml</DocumentationFile>
     <!-- Suppress warning for missing XML comments project-wide to avoid noisy builds while we progressively document -->
     <NoWarn>1591</NoWarn>
+    <UserSecretsId>c4f0a339-2039-4160-a5b0-cc483015489d</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

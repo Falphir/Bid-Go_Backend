@@ -313,7 +313,7 @@ app.MapHub<NotificationHub>("/notificationHub");
 app.MapControllers();
 
 // Lightweight liveness probe for an external cron job (e.g. cron-job.org / UptimeRobot).
-// The round-trip keeps the free-tier Aiven MySQL instance from idling to sleep.
+// The round-trip also keeps a free-tier Postgres (Neon/Supabase) from suspending for inactivity.
 app.MapGet("/health", async (BidGoDbContext db) =>
 {
     try
