@@ -67,6 +67,12 @@ namespace Bid_Go_Backend.Data
                .HasValue<ReviewDriver>("Company");
 
             // Definir propriedades únicas
+            // citext keeps email equality and the unique index case-insensitive, as MySQL's collation did.
+            modelBuilder.HasPostgresExtension("citext");
+            modelBuilder.Entity<User>()
+                .Property(u => u.Email)
+                .HasColumnType("citext");
+
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();

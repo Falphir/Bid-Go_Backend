@@ -114,7 +114,7 @@ var connectionString = builder.Configuration.GetConnectionString("default");
 
 if (string.IsNullOrWhiteSpace(connectionString) && builder.Environment.IsDevelopment())
 {
-    connectionString = "server=localhost;database=bidgo;user=root;password=root";
+    connectionString = "Host=localhost;Port=5432;Database=bidgo;Username=postgres;Password=postgres";
 }
 
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -123,13 +123,9 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "No database connection string. Set ConnectionStrings__default in the environment.");
 }
 
-// Pinned rather than AutoDetect: AutoDetect opens a connection at startup, which crash-loops
-// the container whenever the database is slower to come up than the app.
-var serverVersion = new MySqlServerVersion(new Version(8, 0, 36));
-
 builder.Services.AddDbContext<BidGoDbContext>(options =>
 {
-    options.UseMySql(connectionString, serverVersion, mysql => mysql.EnableRetryOnFailure());
+    options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure());
 });
 // =========================================================================
 
