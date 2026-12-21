@@ -12,6 +12,7 @@
     <DocumentationFile>bin\$(Configuration)\net8.0\$(AssemblyName).xml</DocumentationFile>
     <!-- Suppress warning for missing XML comments project-wide to avoid noisy builds while we progressively document -->
     <NoWarn>1591</NoWarn>
+    <UserSecretsId>c4f0a339-2039-4160-a5b0-cc483015489d</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,8 +37,6 @@
 
   <ItemGroup>
     <Compile Remove="Data\Models\DTOs\TransportRequestDTO.cs" />
-    <Compile Remove="Migrations\20251103162837_lds.cs" />
-	  <Compile Remove="Migrations\20251103162837_lds.Designer.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -67,7 +66,7 @@
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
     <PackageReference Include="Minio" Version="7.0.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
-    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageReference Include="Stripe.net" Version="49.1.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
     <PackageReference Include="Swashbuckle.Core" Version="5.6.0" />

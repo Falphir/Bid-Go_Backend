@@ -27,6 +27,25 @@ namespace Bid_Go_Backend.Data
         public DbSet<TransportRequest> TransportRequests { get; set; }
 
 
+        // Npgsql only writes UTC DateTimes to "timestamp with time zone". Dates from API clients
+        // usually arrive as Kind=Unspecified (no "Z"), so treat those as UTC, convert Local ones,
+        // and mark everything read back as UTC. Covers query parameters too, not just saves.
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        }
+
+        private class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
+        {
+            public UtcDateTimeConverter() : base(
+                v => v.Kind == DateTimeKind.Utc ? v
+                    : v.Kind == DateTimeKind.Local ? v.ToUniversalTime()
+                    : DateTime.SpecifyKind(v, DateTimeKind.Utc),
+                v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+            {
+            }
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var stringEnumConverter = new ValueConverter<Enum, string>(
@@ -67,6 +86,12 @@ namespace Bid_Go_Backend.Data
                .HasValue<ReviewDriver>("Company");
 
             // Definir propriedades únicas
+            // citext keeps email equality and the unique index case-insensitive, as MySQL's collation did.
+            modelBuilder.HasPostgresExtension("citext");
+            modelBuilder.Entity<User>()
+                .Property(u => u.Email)
+                .HasColumnType("citext");
+
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();

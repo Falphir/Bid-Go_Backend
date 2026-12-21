@@ -2,10 +2,10 @@
 
 REST API and real-time backend for **Bid&Go**, a freight transport bidding platform. Companies post transport requests; independent drivers bid on them; the company picks a winner either by hand or by letting a scoring algorithm choose when bidding closes. The winning bid is paid through Stripe, and the two parties can chat and review each other afterwards.
 
-Built with ASP.NET Core 8 and MySQL. Originally a team university project (see [Credits](#credits)).
+Built with ASP.NET Core 8 and PostgreSQL. Originally a team university project (see [Credits](#credits)).
 
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Live Demo](https://img.shields.io/badge/demo-live-success)](https://bid-go-backend.onrender.com/)
 
 **Live demo:** [bid-go-backend.onrender.com](https://bid-go-backend.onrender.com/) — the root path serves the Swagger UI.
@@ -75,7 +75,7 @@ External services: **Stripe** for payments, **Cloudflare R2** (S3-compatible, vi
 | Concern | Choice |
 |---|---|
 | Framework | ASP.NET Core 8 (`net8.0`) |
-| Database | MySQL 8, via EF Core + [Pomelo](https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql) |
+| Database | PostgreSQL, via EF Core + [Npgsql](https://www.npgsql.org/efcore/) |
 | Auth | JWT bearer tokens; BCrypt for password hashing |
 | Real-time | SignalR |
 | Payments | Stripe |
@@ -85,13 +85,13 @@ External services: **Stripe** for payments, **Cloudflare R2** (S3-compatible, vi
 
 ## Running locally
 
-**Prerequisites:** [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and a MySQL 8 server.
+**Prerequisites:** [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and a PostgreSQL server (13+).
 
 The quickest way to get a database up:
 
 ```bash
-docker run -d --name bidgo-db -p 3306:3306 \
-  -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=bidgo mysql:8.0
+docker run -d --name bidgo-db -p 5432:5432 \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=bidgo postgres:17-alpine
 ```
 
 Then run the API:
@@ -101,7 +101,15 @@ cd Bid-Go_Backend
 dotnet run
 ```
 
-In `Development`, if no connection string is configured the app falls back to `server=localhost;database=bidgo;user=root;password=root`, which matches the container above. It applies any pending migrations on startup, so the schema is created for you on first run.
+In `Development`, if no connection string is configured the app falls back to `Host=localhost;Port=5432;Database=bidgo;Username=postgres;Password=postgres`, which matches the container above. To use another database locally, store its connection string with user-secrets instead of editing `appsettings.json`:
+
+```bash
+cd Bid-Go_Backend
+dotnet user-secrets set "ConnectionStrings:default" "Host=<host>;Port=5432;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require;Trust Server Certificate=true"
+dotnet user-secrets set "Jwt:Key" "<a-long-random-key>"
+```
+
+User-secrets live outside the repository and are only loaded in `Development`. It applies any pending migrations on startup, so the schema is created for you on first run.
 
 The API listens on the usual Kestrel ports and serves the Swagger UI at the root path (`/`).
 
@@ -113,7 +121,7 @@ You will still need a `Jwt__Key` for the app to start — see below.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `ConnectionStrings__default` | Yes (outside Development) | MySQL connection string |
+| `ConnectionStrings__default` | Yes (outside Development) | PostgreSQL connection string (Npgsql format) |
 | `Jwt__Key` | **Yes** | Signing key for JWTs. Use a long random value. |
 | `Jwt__Issuer` | Yes | Token issuer, e.g. `BidGo` |
 | `Jwt__Audience` | Yes | Token audience, e.g. `BidGoUsers` |
@@ -145,7 +153,7 @@ docker build -f Bid-Go_Backend/Dockerfile -t bidgo-backend .
 docker run -p 8080:8080 \
   -e PORT=8080 \
   -e ASPNETCORE_ENVIRONMENT=Production \
-  -e "ConnectionStrings__default=server=<host>;port=3306;database=bidgo;user=<user>;password=<password>" \
+  -e "ConnectionStrings__default=Host=<host>;Port=5432;Database=bidgo;Username=<user>;Password=<password>;SSL Mode=Require;Trust Server Certificate=true" \
   -e "Jwt__Key=<a-long-random-key>" \
   -e "Jwt__Issuer=BidGo" \
   -e "Jwt__Audience=BidGoUsers" \
@@ -154,11 +162,15 @@ docker run -p 8080:8080 \
 
 Then open <http://localhost:8080/> for the Swagger UI.
 
-If your MySQL is a managed service that requires TLS (Aiven, PlanetScale, Azure), append `;SslMode=Required` to the connection string.
+Managed Postgres services (Supabase, Neon, Aiven) require TLS, hence `SSL Mode=Require`. For a local database without TLS, drop the last two settings.
 
 ## Database and migrations
 
 EF Core migrations live in `Bid-Go_Backend/Migrations/`. They are **applied automatically on startup**, so a brand-new empty database is brought up to the current schema the first time the app boots. Set `RUN_MIGRATIONS=false` to disable that, for instance if you would rather apply migrations as a separate deployment step.
+
+The initial migration enables the `citext` extension, which keeps email lookups and the unique email index case-insensitive. Managed Postgres services allow it by default.
+
+All `DateTime` values are stored as `timestamp with time zone` in UTC. `BidGoDbContext` treats incoming values without a time zone as UTC, and every date returned by the API carries a `Z` suffix.
 
 To create a new migration after changing an entity:
 
@@ -218,16 +230,17 @@ GitHub Actions workflows in `.github/workflows/`:
 
 Unit and integration tests are split by namespace filter (`Bid_Go.Tests.Unit` and `Bid_Go.Tests.Integration`) so the fast suite runs on every push and the slower one only on pull requests.
 
-An Azure Web App deployment workflow also exists but is currently disabled; the live demo deploys from Docker on Render instead.
+The two Azure Web App workflows (`deploy_dev.yml`, `deploy_pr_azure.yml`) are **deprecated**: they are kept for reference only and target an Azure App Service that no longer exists. The live demo deploys from Docker on Render instead.
 
 ## Deployment
 
-The app is a standard container: give it a MySQL connection string and a `PORT`, and it runs anywhere that can run a Docker image.
+The app is a standard container: give it a PostgreSQL connection string and a `PORT`, and it runs anywhere that can run a Docker image.
 
 The live demo runs on:
 
 - **Backend** — [Render](https://render.com) free web service, built from `Bid-Go_Backend/Dockerfile` with the repository root as the build context.
-- **Database** — [Aiven](https://aiven.io) free MySQL. Requires TLS, so the connection string ends with `;SslMode=Required`.
+- **Database** — [Supabase](https://supabase.com) free PostgreSQL. Connect through the **Session pooler** (`aws-0-<region>.pooler.supabase.com:5432`, username `postgres.<project-ref>`): the direct host is IPv6-only and Render connects over IPv4. Requires TLS, so the connection string includes `SSL Mode=Require`. The Supabase Data API is turned off, since only this backend talks to the database.
+- **Frontend** — [Vercel](https://vercel.com).
 - **Uploads** — Cloudflare R2.
 
 Render's free tier spins the service down after 15 minutes without traffic, and waking it takes about a minute. A scheduled ping keeps the demo warm, so the API should respond immediately.

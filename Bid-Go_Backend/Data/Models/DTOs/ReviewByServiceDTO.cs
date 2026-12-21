@@ -8,7 +8,7 @@ namespace Bid_Go_Backend.Data.Models.DTOs
 {
     public class ReviewByServiceDTO
     {
-        public DateTime TimeStamp { get; set; } = DateTime.Now;
+        public DateTime TimeStamp { get; set; } = DateTime.UtcNow;
         public decimal Classification { get; set; }
         public required string Name { get; set; } // Name de quem dá a review
         public int? Punctuality { get; set; } 
